@@ -3,7 +3,7 @@
     "info": {
         "title": "Gouda Tijdmachine Straatnamen API",
         "description": "Deze [getestte](/test-results/) read-only REST API voorziet in de informatiebehoefte qua straatnamen en afbeeldingen van straten; alle geïdentifieerd met een persistente HTTP URI op basis van ARK.",
-        "version": "v1.12.0",
+        "version": "v1.12.1",
         "contact": {
             "name": "Gouda Tijdmachine Straatnamen",
             "url": "https://www.goudatijdmachine.nl/straatnamen/"
@@ -24,7 +24,7 @@
             "get": {
                 "operationId": "searchStreets",
                 "summary": "Lijst met straten (JSON of GeoJSON)",
-                "description": "Geeft een set van straten. Gebruik de `Accept` header om te schakelen tussen een standaard overzicht (`application/json`) of geografische features (`application/geo+json`). Wanneer Accept headers niet mogelijk is kan ?geojson worden toegevoegd aan de API call.",
+                "description": "Geeft een set van straten. Gebruik de `Accept` header om te schakelen tussen een standaard overzicht (`application/json`) of geografische features (`application/geo+json`). Wanneer Accept headers niet mogelijk is kan ?geojson worden toegevoegd aan de API call. Zonder Accept-header, of met `*/*` of `application/*`, levert de API `application/json`.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Q"
@@ -163,7 +163,7 @@
                         "description": "Geen straten gevonden."
                     },
                     "406": {
-                        "description": "Ongeldige accept header."
+                        "description": "Accept-header vraagt alleen een niet-ondersteund type (bijv. `text/csv`). Ondersteund: `application/json` (standaard, ook bij `*/*` of geen Accept-header), `application/geo+json` en `text/html`."
                     },
                     "422": {
                         "description": "Ongeldige zoekvraag."

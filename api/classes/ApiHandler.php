@@ -28,7 +28,10 @@ class ApiHandler
         $wantgeojson = ResponseHelper::getQueryParam('geojson');
         if (str_contains($acceptHeader, 'application/geo+json') || isset($wantgeojson)) {
             $this->searchStreetsGeoJson($params);
-        } elseif (str_contains($acceptHeader, 'application/json') || str_contains($acceptHeader, 'text/html')) {
+        } elseif (str_contains($acceptHeader, 'application/json') || str_contains($acceptHeader, 'text/html')
+            // JSON is de standaard: */* en application/* (curl, veel libraries en AI-tools) of geen
+            // Accept-header gaven eerder een 406; alleen een expliciet ander type (bijv. text/csv) nog wel
+            || trim($acceptHeader) === '' || str_contains($acceptHeader, '*/*') || str_contains($acceptHeader, 'application/*')) {
             $this->searchStreetsJson($params);
         } else {
             ResponseHelper::error('Ongeldige accept header.', 406, 'NOT_ACCEPTABLE');

@@ -71,8 +71,23 @@ class Router
             if ($this->serveAsset($path)) {
                 return;
             }
-            $this->serveDocs();
+            // Alleen de root is de documentatie. Een onbekend pad gaf eerder óók de docs met
+            // 200 (soft 404), waardoor crawlers niet-bestaande URL's als echte pagina's zagen.
+            if (in_array($path, ['/', '/index.html', '/docs', '/docs.html'], true)) {
+                $this->serveDocs();
+            } elseif ($this->wantsHtml()) {
+                // browser: wel de docs als wegwijzer, maar met een eerlijke 404
+                http_response_code(404);
+                $this->serveDocs();
+            } else {
+                ResponseHelper::error('Route not found', 404, 'NOT_FOUND');
+            }
         }
+    }
+
+    private function wantsHtml(): bool
+    {
+        return stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') !== false;
     }
 
     private function convertToRegex($path)
