@@ -51,7 +51,7 @@ class ApiHandler
             $lon = ResponseHelper::getFloatQueryParam('lon', 0);
 
             $polygonen = $this->dataService->geoJsonStreets($q, $limit, $offset, $type, $lat, $lon);
-            ResponseHelper::geoJson($polygonen, 200, $this->dataService->getIndexLastModified(), 'Accept');
+            ResponseHelper::geoJson($polygonen, 200, $this->dataService->getIndexLastModified(), 'Accept', $this->dataService->getIndexFingerprint());
         } catch (Exception $e) {
             $this->logAndReturnError($e, 'getStreetsGeoJson');
         }
@@ -75,7 +75,7 @@ class ApiHandler
                 return;
             }
 
-            ResponseHelper::json($result, 200, $this->dataService->getIndexLastModified(), 'Accept');
+            ResponseHelper::json($result, 200, $this->dataService->getIndexLastModified(), 'Accept', $this->dataService->getIndexFingerprint());
         } catch (Exception $e) {
             $this->logAndReturnError($e, 'searchStreets');
         }

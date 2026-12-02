@@ -81,6 +81,14 @@ class DataService
     }
 
     /**
+     * Vingerafdruk van de hele collectie, voor de ETag van de lijst-endpoints.
+     */
+    public function getIndexFingerprint(): string
+    {
+        return $this->sparqlService->datasetFingerprint();
+    }
+
+    /**
      * @return array{0: ?array, 1: ?int} straatgegevens en de wijzigingsdatum als timestamp
      */
     public function getStreet($straatidentifier): array

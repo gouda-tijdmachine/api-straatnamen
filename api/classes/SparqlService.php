@@ -239,27 +239,54 @@ ORDER BY ASC(?datering) ?titel
     }
 
     /**
-     * Hoogste wijzigingsdatum over alle straten en de daaraan gekoppelde afbeeldingen.
+     * Hoogste wijzigingsdatum over alle straten en de daaraan gekoppelde afbeeldingen, plus het
+     * aantal koppelingen afbeelding -> straat.
      *
      * Bewust dataset-breed, ook bij een gefilterde index: dat is een bovengrens, dus hooguit een
      * overbodige refresh en nooit een onterechte 304. De ETag dekt de exacte filtercombinatie.
+     *
+     * Het aantal koppelingen is nodig omdat de MAX-datum alleen afbeeldingen ziet die nog aan een
+     * straat gekoppeld zijn: wordt een afbeelding ontkoppeld of verwijderd, dan stijgt de datum
+     * niet, maar daalt het aantal wel.
      */
     public function get_last_modified_index(): array
     {
         return $this->lastModifiedIndex ??= $this->SPARQL('
-SELECT (MAX(?d) AS ?gewijzigd) WHERE {
-  { ?straat a gtm:Straat ; schema:sdDatePublished ?d }
-  UNION
-  { ?afb schema:spatialCoverage/gtm:straat ?straat1 ; schema:sdDatePublished ?d }
-  UNION
-  { ?afb2 schema:spatialCoverage/gtm:straat ?straat2 ; o:media/schema:sdDatePublished ?d }
+SELECT ?gewijzigd ?koppelingen WHERE {
+  {
+    SELECT (MAX(?d) AS ?gewijzigd) WHERE {
+      { ?straat a gtm:Straat ; schema:sdDatePublished ?d }
+      UNION
+      { ?afb schema:spatialCoverage/gtm:straat ?straat1 ; schema:sdDatePublished ?d }
+      UNION
+      { ?afb2 schema:spatialCoverage/gtm:straat ?straat2 ; o:media/schema:sdDatePublished ?d }
+    }
+  }
+  {
+    SELECT (COUNT(*) AS ?koppelingen) WHERE { ?afb3 schema:spatialCoverage/gtm:straat ?straat3 }
+  }
 }
 ', SPARQL_LOG, self::VERSION_TTL_SECONDS, false);
     }
 
+    /**
+     * Vingerafdruk van de dataset: "<hoogste wijzigingsdatum>|<aantal afbeeldingskoppelingen>".
+     *
+     * Wijzigt bij elke bewerking van een straat of afbeelding en ook bij het ontkoppelen of
+     * verwijderen van een afbeelding. Leeg als de store niet bereikbaar is.
+     */
+    public function datasetFingerprint(): string
+    {
+        $rij = $this->get_last_modified_index()[0] ?? [];
+        $gewijzigd = $rij['gewijzigd']['value'] ?? '';
+        $koppelingen = $rij['koppelingen']['value'] ?? '';
+
+        return ($gewijzigd === '' && $koppelingen === '') ? '' : $gewijzigd . '|' . $koppelingen;
+    }
+
     private function datasetVersion(): string
     {
-        return $this->get_last_modified_index()[0]['gewijzigd']['value'] ?? '';
+        return $this->datasetFingerprint();
     }
 
     #--------------------

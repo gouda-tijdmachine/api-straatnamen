@@ -28,7 +28,9 @@ SPARQL-resultaten worden gecachet in Redis (`api/classes/CacheService.php`), zod
 
 ### Datasetversie
 
-De *datasetversie* is de hoogste wijzigingsdatum (`schema:sdDatePublished`) over alle straten en de daaraan gekoppelde afbeeldingen. Die ene, goedkope query wordt maar 5 minuten gecachet en telt mee in de cache-sleutel van alle andere queries.
+De *datasetversie* is een vingerafdruk van de collectie: de hoogste wijzigingsdatum (`schema:sdDatePublished`) over alle straten en de daaraan gekoppelde afbeeldingen, plus het aantal koppelingen afbeelding -> straat (`<datum>|<aantal>`). Die ene, goedkope query wordt maar 5 minuten gecachet en telt mee in de cache-sleutel van alle andere queries.
+
+Het aantal koppelingen is nodig omdat de hoogste datum alleen afbeeldingen ziet die nog aan een straat gekoppeld zijn. Wordt een afbeelding ontkoppeld of verwijderd, dan stijgt de datum niet; het aantal daalt wel. Zonder dat aantal bleef na zo'n verwijdering zowel de querycache als de ETag van de lijst ongewijzigd.
 
 Het gevolg:
 
@@ -38,6 +40,16 @@ Het gevolg:
 - Ook een gewijzigde querytekst (bijvoorbeeld na een code-aanpassing) levert een nieuwe sleutel op, dus na een deploy is de cache legen niet nodig.
 
 Is de datasetversie niet op te halen, dan vallen de queries terug op een sleutel zonder versie.
+
+### ETag en Last-Modified
+
+Alle endpoints sturen een `ETag` (md5 van de body) en waar mogelijk een `Last-Modified`, en beantwoorden `If-None-Match` / `If-Modified-Since` met een 304. `If-None-Match` gaat voor (RFC 9110).
+
+- **Lijst (`/straatnamen`, JSON en GeoJSON)**: de body bevat alleen naam, type en geometrie, dus geen afbeeldingen en geen omschrijvingen. De ETag is daarom md5(body + datasetversie). Daarmee wijzigt de ETag ook bij een bewerkte omschrijving, een nieuwe afbeelding en een ontkoppelde of verwijderde afbeelding. Clients die de hele collectie spiegelen (zoals de sync van StratenVanGouda.nl) moeten op de ETag vertrouwen, niet op `Last-Modified`.
+- **`Last-Modified`** is de hoogste wijzigingsdatum en ziet ontkoppelde of verwijderde afbeeldingen niet (zie hierboven). Gebruik hem alleen als aanvulling op de ETag.
+- **Detail en afbeeldingen per straat**: ETag is md5(body); die body bevat de gegevens zelf, dus elke wijziging (ook een weggehaalde afbeelding) verandert de ETag.
+
+Bekende beperking: de vingerafdruk wordt 5 minuten gecachet, dus een wijziging is uiterlijk 5 minuten later in de ETag zichtbaar.
 
 ### Cache omzeilen en legen
 

@@ -4,25 +4,27 @@ declare(strict_types=1);
 
 class ResponseHelper
 {
-    public static function json($data, $statusCode = 200, ?int $lastModified = null, ?string $vary = null)
+    public static function json($data, $statusCode = 200, ?int $lastModified = null, ?string $vary = null, string $etagExtra = '')
     {
         self::send(
             json_encode($data, JSON_UNESCAPED_UNICODE), #  | JSON_PRETTY_PRINT
             'application/json',
             $statusCode,
             $lastModified,
-            $vary
+            $vary,
+            $etagExtra
         );
     }
 
-    public static function geoJson($data, $statusCode = 200, ?int $lastModified = null, ?string $vary = null)
+    public static function geoJson($data, $statusCode = 200, ?int $lastModified = null, ?string $vary = null, string $etagExtra = '')
     {
         self::send(
             json_encode($data, JSON_UNESCAPED_UNICODE), #  | JSON_PRETTY_PRINT
             'application/geo+json',
             $statusCode,
             $lastModified,
-            $vary
+            $vary,
+            $etagExtra
         );
     }
 
@@ -56,10 +58,14 @@ class ResponseHelper
      *
      * Honours If-None-Match / If-Modified-Since with a 304, and suppresses the body on HEAD,
      * so a PWA can check "is er iets gewijzigd?" without downloading the representation.
+     *
+     * $etagExtra is mixed into the ETag for representations whose body does not reflect every
+     * change it summarises (the street list holds no images or descriptions): pass the dataset
+     * fingerprint there so an edit, unlink or deletion elsewhere still changes the ETag.
      */
-    private static function send(string $body, string $contentType, int $statusCode, ?int $lastModified = null, ?string $vary = null): void
+    private static function send(string $body, string $contentType, int $statusCode, ?int $lastModified = null, ?string $vary = null, string $etagExtra = ''): void
     {
-        $etag = '"' . md5($body) . '"';
+        $etag = '"' . md5($body . $etagExtra) . '"';
 
         header('Content-Type: ' . $contentType);
         header('ETag: ' . $etag);
